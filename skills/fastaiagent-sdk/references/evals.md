@@ -212,7 +212,7 @@ fastaiagent eval run --agent app/agents.py:support --dataset cases.jsonl \
 fastaiagent eval compare main pr --tolerance 0.02
 ```
 
-`eval run` options: `--dataset` and `--agent` (both required; `path/file.py:attr` or `pkg.module:attr`, an `Agent` or a callable), `--scorers` (comma-separated built-in names, default `exact_match`; no instances, so no `regex_match`, no `LLMJudge`), `--concurrency` (4), `--run-name`, `--fail-under` (repeatable), `--max-error-rate`, `--json PATH` (report with `scorecard` and `gate`), `--no-persist`, `--db`. `eval compare BASELINE CURRENT` takes run ids or names (latest wins); `--tolerance`, `--fail-on-regression/--no-fail-on-regression`, `--db`. Also `eval curate` (turn captured traces into a dataset) and `eval export --dry-run` (print what a connected run would send).
+`eval run` options: `--dataset` and `--agent` (both required; `path/file.py:attr` or `pkg.module:attr`, an `Agent` or a callable), `--scorers` (comma-separated built-in names, default `exact_match`; no instances, so no `regex_match`, no `LLMJudge`), `--concurrency` (4), `--run-name`, `--fail-under` (repeatable), `--max-error-rate`, `--json PATH` (report with `scorecard` and `gate`), `--no-persist`, `--db`. `eval compare BASELINE CURRENT` takes run ids or names (latest wins); `--tolerance`, `--fail-on-regression/--no-fail-on-regression`, `--db`. Also `eval curate` (turn captured traces into a dataset) and `eval export --dry-run` (print what a connected run would send). A curated row marked `needs_review` has an empty `expected_output` until someone writes it; since 1.108.0 scorers that need an expected answer report n/a for that row instead of scoring the empty string.
 
 | `eval run` exit | Meaning |
 |---|---|
@@ -263,8 +263,9 @@ finally:
 
 - **Only real runs are sent.** The plane counts a recorded verdict as evidence about the agent, and
   a run that `TestModel` or `FunctionModel` answered or judged scores what you scripted. The SDK
-  keeps such a run local: `evaluate()` and the pytest plugin mark it (`scripted_models` in the run's
-  local metadata), it is never queued, and `record_gate_result()` logs a warning when connected. Do
+  keeps such a run local: whatever saves the run marks it (`scripted_models` in the run's local
+  metadata; since 1.107.0 that includes `eval run --db`, the Local UI's Run eval and your own
+  `results.persist_local()`), it is never queued, and `record_gate_result()` logs a warning when connected. Do
   not work around that. With no model key, stop and say the eval could not run; a scripted run
   is not a substitute.
 - Only metadata leaves: aggregates, the verdict, thresholds, git provenance and per-case scorer
